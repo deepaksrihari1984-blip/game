@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Whack-A-Squishy!</title>
+    <style>
+        :root {
+            --font-family: 'Fredoka One', 'Comic Sans MS', cursive, sans-serif;
+            --primary-color: #ff7597;
+            --accent-color: #ffd43b;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 20px 10px;
+            background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: var(--font-family);
+            overflow-x: hidden;
+            cursor: url('toy_hammer.png') 16 16, auto;
+        }
+
+        /* Top Game Bar */
+        .game-header {
+            text-align: center;
+            margin-bottom: 10px;
+            max-width: 550px;
+            width: 100%;
+        }
+
+        h1 {
+            margin: 0 0 10px 0;
+            font-size: 2.5rem;
+            color: #d946ef;
+            text-shadow: 3px 3px 0 #ffffff, 5px 5px 0 #86198f;
+            letter-spacing: 2px;
+            animation: bounce 2s infinite ease-in-out;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .stats-container {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 12px 20px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            border: 3px solid #ff7597;
+            margin-bottom: 15px;
+        }
+
+        .stat-box {
+            font-size: 1.2rem;
+            color: #475569;
+            font-weight: bold;
+        }
+
+        .stat-val {
+            color: #db2777;
+            font-size: 1.5rem;
+        }
+
+        /* Game Board */
+        .board-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 520px;
+            aspect-ratio: 1 / 1;
+            background-image: url('whack_a_mole_board.jpg');
+            background-size: cover;
+            background-position: center;
+            border-radius: 28px;
+            box-shadow: 0 16px 32px rgba(42, 67, 24, 0.25);
+            border: 6px solid #854d0e;
+            overflow: hidden;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            width: 100%;
+            height: 100%;
+            padding: 4.5% 3.5% 3.5% 3.5%; /* Aligning inside the board graphic */
+        }
+
+        /* Individual cells */
+        .cell {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: visible;
+        }
+
+        /* Squishy character placement */
+        .squishy {
+            position: absolute;
+            bottom: 28%; /* Centered right over the hole opening */
+            width: 70%;
+            height: auto;
+            transform: translateY(110%) scale(0.9);
+            opacity: 0;
+            transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.12s ease;
+            pointer-events: auto;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .squishy.active {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+
+        .squishy.whacked {
+            animation: squish-hit 0.3s forwards ease-out;
+            pointer-events: none;
+        }
+
+        @keyframes squish-hit {
+            0% { transform: scale(1.1, 0.7); opacity: 1; }
+            50% { transform: scale(0.8, 1.2) translateY(-10px); opacity: 0.8; }
+            100% { transform: scale(0.5, 0.5) translateY(40px); opacity: 0; }
+        }
+
+        /* Custom Hammer Cursor / Hit Effect */
+        body:active {
+            cursor: url('toy_hammer.png') 16 16, auto;
+        }
+
+        .hit-effect {
+            position: absolute;
+            font-size: 1.8rem;
+            color: #facc15;
+            font-weight: 900;
+            text-shadow: 2px 2px 0 #b45309, 0 0 10px #ffffff;
+            pointer-events: none;
+            z-index: 20;
+            animation: hit-float 0.5s ease-out forwards;
+            white-space: nowrap;
+        }
+
+        @keyframes hit-float {
+            0% { transform: translate(-50%, -50%) scale(0.6) rotate(-15deg); opacity: 1; }
+            50% { transform: translate(-50%, -100%) scale(1.2) rotate(10deg); opacity: 1; }
+            100% { transform: translate(-50%, -140%) scale(0.8) rotate(15deg); opacity: 0; }
+        }
+
+        /* Control Button */
+        .controls {
+            margin-top: 15px;
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            background: linear-gradient(180deg, #f472b6 0%, #db2777 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.25rem;
+            font-family: var(--font-family);
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #9d174d, 0 8px 15px rgba(0,0,0,0.2);
+            transition: all 0.1s ease;
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #9d174d, 0 3px 8px rgba(0,0,0,0.2);
+        }
+
+        /* Hammer strike animation */
+        .hammer-click {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            background-image: url('toy_hammer.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            pointer-events: none;
+            transform: translate(-50%, -50%) rotate(-35deg);
+            animation: strike 0.15s ease-out forwards;
+            z-index: 30;
+        }
+
+        @keyframes strike {
+            0% { transform: translate(-50%, -50%) rotate(0deg) scale(1.2); }
+            50% { transform: translate(-30%, -40%) rotate(-45deg) scale(1.1); }
+            100% { transform: translate(-50%, -50%) rotate(-15deg) scale(0.9); opacity: 0; }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="game-header">
+        <h1>WHACK-A-SQUISHY</h1>
+        <div class="stats-container">
+            <div class="stat-box">SCORE: <span id="score" class="stat-val">0</span></div>
+            <div class="stat-box">TIME: <span id="time" class="stat-val">30</span>s</div>
+            <div class="stat-box">HIGH SCORE: <span id="high-score" class="stat-val">0</span></div>
+        </div>
+    </div>
+
+    <div class="board-wrapper">
+        <div class="grid-container" id="grid">
+            <!-- 3x3 cells generated dynamically -->
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn" id="start-btn">START GAME</button>
+    </div>
+
+    <script>
+        const characters = [
+            'squishy_1_tight.png', // Bunny
+            'squishy_2_tight.png', // Duck
+            'squishy_3_tight.png', // Bear
+            'squishy_4_tight.png', // Frog
+            'squishy_5_tight.png'  // Cat
+        ];
+
+        const hitSounds = ['SQUISH!', 'POP!', 'BOOP!', 'SPLAT!', 'YAY!'];
+
+        const grid = document.getElementById('grid');
+        const startBtn = document.getElementById('start-btn');
+        const scoreDisplay = document.getElementById('score');
+        const timeDisplay = document.getElementById('time');
+        const highScoreDisplay = document.getElementById('high-score');
+
+        let score = 0;
+        let timeLeft = 30;
+        let gameActive = false;
+        let timerInterval = null;
+        let spawnInterval = null;
+        let activeSquishies = new Map(); // cellIndex -> timeoutId
+
+        // Load high score
+        let highScore = localStorage.getItem('taba_whack_highscore') || 0;
+        highScoreDisplay.textContent = highScore;
+
+        // Initialize 3x3 cells
+        for (let i = 0; i < 9; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.dataset.index = i;
+
+            const img = document.createElement('img');
+            img.className = 'squishy';
+            img.src = characters[0];
+            img.alt = 'Taba Squishy';
+            
+            img.addEventListener('mousedown', (e) => whack(e, i));
+            img.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                whack(e, i);
+            });
+
+            cell.appendChild(img);
+            grid.appendChild(cell);
+        }
+
+        const cells = document.querySelectorAll('.cell');
+
+        function startGame() {
+            if (gameActive) return;
+            gameActive = true;
+            score = 0;
+            timeLeft = 30;
+            scoreDisplay.textContent = score;
+            timeDisplay.textContent = timeLeft;
+            startBtn.textContent = 'PLAYING...';
+            startBtn.disabled = true;
+
+            // Clear any active squishies
+            cells.forEach(cell => {
+                const img = cell.querySelector('.squishy');
+                img.className = 'squishy';
+            });
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timeDisplay.textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+
+            // Game loop / Spawning rhythm
+            spawnCycle();
+        }
+
+        function spawnCycle() {
+            if (!gameActive) return;
+
+            // Determine difficulty based on time
+            let maxConcurrent = timeLeft > 20 ? 1 : timeLeft > 10 ? 2 : 3;
+            let currentActive = document.querySelectorAll('.squishy.active').length;
+
+            if (currentActive < maxConcurrent) {
+                const emptyCells = Array.from(cells).filter(c => !c.querySelector('.squishy').classList.contains('active'));
+                if (emptyCells.length > 0) {
+                    const randomCell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                    showSquishy(randomCell);
+                }
+            }
+
+            // Random delay before next potential spawn
+            const delay = Math.random() * 500 + 400; // 400-900ms
+            spawnInterval = setTimeout(spawnCycle, delay);
+        }
+
+        function showSquishy(cell) {
+            const img = cell.querySelector('.squishy');
+            const randomChar = characters[Math.floor(Math.random() * characters.length)];
+            img.src = randomChar;
+            img.className = 'squishy active';
+
+            const duration = Math.random() * 800 + 700; // stays up for 0.7s - 1.5s
+            const timeoutId = setTimeout(() => {
+                if (img.classList.contains('active')) {
+                    img.classList.remove('active');
+                }
+            }, duration);
+
+            activeSquishies.set(cell.dataset.index, timeoutId);
+        }
+
+        function whack(e, index) {
+            if (!gameActive) return;
+            const cell = cells[index];
+            const img = cell.querySelector('.squishy');
+
+            if (img.classList.contains('active') && !img.classList.contains('whacked')) {
+                // Clear hide timeout
+                clearTimeout(activeSquishies.get(index));
+                
+                score += 10;
+                scoreDisplay.textContent = score;
+
+                // Visual hit feedback
+                img.classList.remove('active');
+                img.classList.add('whacked');
+
+                // Pop-up text
+                const hitText = document.createElement('div');
+                hitText.className = 'hit-effect';
+                hitText.textContent = hitSounds[Math.floor(Math.random() * hitSounds.length)] + ' +10';
+                hitText.style.left = `${e.clientX - cell.getBoundingClientRect().left}px`;
+                hitText.style.top = `${e.clientY - cell.getBoundingClientRect().top}px`;
+                cell.appendChild(hitText);
+
+                // Animated hammer strike at click location
+                const hammerAnim = document.createElement('div');
+                hammerAnim.className = 'hammer-click';
+                hammerAnim.style.left = `${e.clientX - cell.getBoundingClientRect().left}px`;
+                hammerAnim.style.top = `${e.clientY - cell.getBoundingClientRect().top}px`;
+                cell.appendChild(hammerAnim);
+
+                setTimeout(() => hitText.remove(), 600);
+                setTimeout(() => hammerAnim.remove(), 300);
+            }
+        }
+
+        function endGame() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            clearTimeout(spawnInterval);
+            
+            cells.forEach(cell => {
+                cell.querySelector('.squishy').className = 'squishy';
+            });
+
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('taba_whack_highscore', highScore);
+                highScoreDisplay.textContent = highScore;
+                alert(`🎉 NEW HIGH SCORE: ${score}!`);
+            } else {
+                alert(`Game Over! Final Score: ${score}`);
+            }
+
+            startBtn.textContent = 'PLAY AGAIN';
+            startBtn.disabled = false;
+        }
+
+        startBtn.addEventListener('click', startGame);
+    </script>
+</body>
+</html>
